@@ -1,8 +1,8 @@
 "use client";
 
-import { LIMITS } from "@meterline/shared";
+import { LIMITS, type Workload } from "@meterline/shared";
 import { Plus, RotateCcw } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useIsClient, usePersistedState } from "@/hooks/use-persisted-state";
 import {
@@ -18,9 +18,16 @@ import { WorkloadLineCard } from "./workload-line-card";
 
 const STORAGE_KEY = "meterline:workload-draft:v1";
 
-type Status = { kind: "idle" } | { kind: "invalid"; message: string } | { kind: "valid"; lineCount: number };
+type Status = { kind: "idle" } | { kind: "invalid"; message: string };
 
-export function WorkloadForm() {
+interface WorkloadFormProps {
+  /** Called with the validated workload when the user submits a valid form. */
+  onCalculate: (workload: Workload) => void;
+  /** Called on any edit, so the parent can mark existing results as out of date. */
+  onEdit?: () => void;
+}
+
+export function WorkloadForm(props: WorkloadFormProps) {
   const isClient = useIsClient();
   if (!isClient) {
     // Saved drafts live in localStorage, which the server can't read. Reserve the
@@ -33,15 +40,14 @@ export function WorkloadForm() {
       />
     );
   }
-  return <WorkloadFormInner />;
+  return <WorkloadFormInner {...props} />;
 }
 
-function WorkloadFormInner() {
+function WorkloadFormInner({ onCalculate, onEdit }: WorkloadFormProps) {
   const [draft, setDraft] = usePersistedState(STORAGE_KEY, DraftStateSchema, createInitialDraftState);
   const [submitted, setSubmitted] = useState(false);
   const [touched, setTouched] = useState<Record<string, true>>({});
   const [status, setStatus] = useState<Status>({ kind: "idle" });
-  const statusRef = useRef<HTMLDivElement>(null);
 
   const lines = draft.lines;
   const validation = validateDraft(lines);
@@ -59,6 +65,7 @@ function WorkloadFormInner() {
   const updateLine = (id: string, patch: Partial<WorkloadLineDraft>) => {
     setDraft((prev) => ({ ...prev, lines: prev.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
     setStatus({ kind: "idle" });
+    onEdit?.();
   };
 
   const markTouched = (id: string, field: DraftField) =>
@@ -67,18 +74,22 @@ function WorkloadFormInner() {
   const addLine = () => {
     const line = createEmptyLine();
     setDraft((prev) => ({ ...prev, lines: [...prev.lines, line] }));
+    onEdit?.();
     // Move focus to the new line's first field once it renders.
     requestAnimationFrame(() => document.getElementById(`line-${line.id}-label`)?.focus());
   };
 
-  const removeLine = (id: string) =>
+  const removeLine = (id: string) => {
     setDraft((prev) => ({ ...prev, lines: prev.lines.filter((l) => l.id !== id) }));
+    onEdit?.();
+  };
 
   const reset = () => {
     setDraft(createInitialDraftState());
     setSubmitted(false);
     setTouched({});
     setStatus({ kind: "idle" });
+    onEdit?.();
   };
 
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -94,9 +105,8 @@ function WorkloadFormInner() {
       requestAnimationFrame(() => document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
       return;
     }
-    // Phase 2 replaces this with the deterministic cost engine + results view.
-    setStatus({ kind: "valid", lineCount: validation.workload.lines.length });
-    statusRef.current?.focus();
+    setStatus({ kind: "idle" });
+    onCalculate(validation.workload);
   };
 
   return (
@@ -130,15 +140,10 @@ function WorkloadFormInner() {
         </Button>
       </div>
 
-      <div ref={statusRef} tabIndex={-1} role="status" aria-live="polite" className="outline-none">
+      <div role="status" aria-live="polite" className="outline-none">
         {status.kind === "invalid" ? (
           <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {status.message}
-          </p>
-        ) : status.kind === "valid" ? (
-          <p className="rounded-lg border bg-accent px-4 py-3 text-sm text-accent-foreground">
-            {status.lineCount} workload line{status.lineCount === 1 ? " is" : "s are"} valid. The cost breakdown is
-            being built next.
           </p>
         ) : null}
       </div>

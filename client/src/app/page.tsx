@@ -2,7 +2,7 @@ import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
-import { WorkloadForm } from "@/components/workload/workload-form";
+import { CostChecker } from "@/components/cost-checker";
 
 export default function HomePage() {
   return (
@@ -23,7 +23,7 @@ export default function HomePage() {
               Add one line per use case, for example a support chatbot and a nightly tagging job.
             </p>
           </div>
-          <WorkloadForm />
+          <CostChecker />
         </section>
         <HowItWorks />
       </main>
