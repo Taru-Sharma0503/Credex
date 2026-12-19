@@ -4,6 +4,8 @@ import {
   QUALITY_REQUIREMENTS,
   TASK_TYPES,
   WorkloadSchema,
+  type IntakeField,
+  type IntakeLine,
   type ProviderId,
   type QualityRequirement,
   type TaskType,
@@ -28,9 +30,11 @@ export interface WorkloadLineDraft {
   quality: QualityRequirement | "";
   cacheablePrefixPercent: string;
   batchablePercent: string;
+  /** Fields the AI estimated from the user's description; shown with an "AI guess" badge until edited. */
+  aiInferred?: DraftField[];
 }
 
-export type DraftField = Exclude<keyof WorkloadLineDraft, "id">;
+export type DraftField = Exclude<keyof WorkloadLineDraft, "id" | "aiInferred">;
 export type LineErrors = Partial<Record<DraftField, string>>;
 export type DraftErrors = Record<string, LineErrors>;
 
@@ -79,6 +83,23 @@ export const DraftStateSchema = z.object({
         quality: z.enum([...QUALITY_REQUIREMENTS, ""]),
         cacheablePrefixPercent: z.string().max(40),
         batchablePercent: z.string().max(40),
+        aiInferred: z
+          .array(
+            z.enum([
+              "label",
+              "provider",
+              "modelId",
+              "requestsPerMonth",
+              "avgInputTokens",
+              "avgOutputTokens",
+              "taskType",
+              "quality",
+              "cacheablePrefixPercent",
+              "batchablePercent",
+            ]),
+          )
+          .max(20)
+          .optional(),
       }),
     )
     .min(1)
@@ -153,4 +174,50 @@ export function validateDraft(lines: WorkloadLineDraft[]): ValidationResult {
     }
   }
   return { ok: false, errors, ...(formError ? { formError } : {}) };
+}
+
+const INTAKE_TO_DRAFT_FIELD: Record<IntakeField, DraftField> = {
+  provider: "provider",
+  modelId: "modelId",
+  requestsPerMonth: "requestsPerMonth",
+  avgInputTokens: "avgInputTokens",
+  avgOutputTokens: "avgOutputTokens",
+  taskType: "taskType",
+  quality: "quality",
+  cacheablePrefixShare: "cacheablePrefixPercent",
+  batchableShare: "batchablePercent",
+};
+
+const shareToPercent = (share: number) => String(Math.round(share * 1000) / 10);
+
+/**
+ * Turns one AI-extracted line into a form line. Fields the AI couldn't find
+ * stay empty, so the normal form validation asks the user for them; the two
+ * shares keep the conservative 0% default when not mentioned.
+ */
+export function draftFromIntake(line: IntakeLine): WorkloadLineDraft {
+  const base = createEmptyLine();
+  return {
+    ...base,
+    label: line.label ?? "",
+    provider: line.provider ?? "",
+    modelId: line.modelId ?? "",
+    requestsPerMonth: line.requestsPerMonth !== undefined ? String(line.requestsPerMonth) : "",
+    avgInputTokens: line.avgInputTokens !== undefined ? String(line.avgInputTokens) : "",
+    avgOutputTokens: line.avgOutputTokens !== undefined ? String(line.avgOutputTokens) : "",
+    taskType: line.taskType ?? "",
+    quality: line.quality ?? "",
+    cacheablePrefixPercent:
+      line.cacheablePrefixShare !== undefined ? shareToPercent(line.cacheablePrefixShare) : base.cacheablePrefixPercent,
+    batchablePercent: line.batchableShare !== undefined ? shareToPercent(line.batchableShare) : base.batchablePercent,
+    aiInferred: line.inferred.map((f) => INTAKE_TO_DRAFT_FIELD[f]),
+  };
+}
+
+/** True for a line the user hasn't started filling in (safe to replace with AI-filled lines). */
+export function isBlankLine(line: WorkloadLineDraft): boolean {
+  const blank = createEmptyLine();
+  return (Object.keys(blank) as (keyof WorkloadLineDraft)[])
+    .filter((k) => k !== "id" && k !== "aiInferred")
+    .every((k) => line[k] === blank[k]);
 }

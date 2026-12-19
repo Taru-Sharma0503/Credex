@@ -1,19 +1,22 @@
 "use client";
 
-import { LIMITS, type Workload } from "@meterline/shared";
-import { Plus, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { LIMITS, type IntakeResult, type Workload } from "@meterline/shared";
+import { Plus, RotateCcw, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useIsClient, usePersistedState } from "@/hooks/use-persisted-state";
 import {
   DraftStateSchema,
   createEmptyLine,
   createInitialDraftState,
+  draftFromIntake,
+  isBlankLine,
   validateDraft,
   type DraftErrors,
   type DraftField,
   type WorkloadLineDraft,
 } from "./draft";
+import { DescribePanel } from "./describe-panel";
 import { WorkloadLineCard } from "./workload-line-card";
 
 const STORAGE_KEY = "meterline:workload-draft:v1";
@@ -48,6 +51,13 @@ function WorkloadFormInner({ onCalculate, onEdit }: WorkloadFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const [touched, setTouched] = useState<Record<string, true>>({});
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [aiSummary, setAiSummary] = useState<{ count: number; notes: string[] } | null>(null);
+  const aiSummaryRef = useRef<HTMLDivElement>(null);
+
+  // After an AI fill, move focus to the review summary once it has rendered.
+  useEffect(() => {
+    if (aiSummary) aiSummaryRef.current?.focus();
+  }, [aiSummary]);
 
   const lines = draft.lines;
   const validation = validateDraft(lines);
@@ -63,7 +73,15 @@ function WorkloadFormInner({ onCalculate, onEdit }: WorkloadFormProps) {
   };
 
   const updateLine = (id: string, patch: Partial<WorkloadLineDraft>) => {
-    setDraft((prev) => ({ ...prev, lines: prev.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
+    setDraft((prev) => ({
+      ...prev,
+      lines: prev.lines.map((l) => {
+        if (l.id !== id) return l;
+        // Editing a field means the user has checked it: drop its "AI guess" badge.
+        const aiInferred = l.aiInferred?.filter((f) => !(f in patch));
+        return { ...l, ...patch, ...(aiInferred ? { aiInferred } : {}) };
+      }),
+    }));
     setStatus({ kind: "idle" });
     onEdit?.();
   };
@@ -84,11 +102,33 @@ function WorkloadFormInner({ onCalculate, onEdit }: WorkloadFormProps) {
     onEdit?.();
   };
 
+  /**
+   * AI results replace any blank lines and are appended after lines the user
+   * already filled (up to the line limit). Every field of the new lines is
+   * marked touched, so anything the AI couldn't find shows as "required" at once.
+   */
+  const applyIntake = (result: IntakeResult) => {
+    const filled = result.lines.map(draftFromIntake);
+    const kept = lines.filter((l) => !isBlankLine(l));
+    const next = [...kept, ...filled].slice(0, LIMITS.maxLines);
+    const added = next.length - kept.length;
+    setDraft((prev) => ({ ...prev, lines: next }));
+    setTouched((prev) => {
+      const t = { ...prev };
+      for (const line of filled) for (const field of Object.keys(line)) t[`${line.id}:${field}`] = true;
+      return t;
+    });
+    setStatus({ kind: "idle" });
+    setAiSummary({ count: added, notes: result.notes });
+    onEdit?.();
+  };
+
   const reset = () => {
     setDraft(createInitialDraftState());
     setSubmitted(false);
     setTouched({});
     setStatus({ kind: "idle" });
+    setAiSummary(null);
     onEdit?.();
   };
 
@@ -111,6 +151,33 @@ function WorkloadFormInner({ onCalculate, onEdit }: WorkloadFormProps) {
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+      <DescribePanel onFilled={applyIntake} />
+
+      {aiSummary ? (
+        <div
+          ref={aiSummaryRef}
+          tabIndex={-1}
+          role="status"
+          className="rounded-xl border border-chart-3/40 bg-chart-3/10 px-4 py-3 text-sm outline-none"
+        >
+          <p className="flex items-center gap-2 font-medium">
+            <Sparkles aria-hidden="true" className="size-4 shrink-0" />
+            AI filled {aiSummary.count} workload{aiSummary.count === 1 ? "" : "s"}. Please review before calculating.
+          </p>
+          <p className="mt-1 text-muted-foreground">
+            Values marked &ldquo;AI guess&rdquo; were estimated, not stated. Fields left empty weren&apos;t in your
+            description and need your input.
+          </p>
+          {aiSummary.notes.length ? (
+            <ul className="mt-2 list-disc pl-5 text-muted-foreground">
+              {aiSummary.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+
       {lines.map((line, index) => (
         <WorkloadLineCard
           key={line.id}

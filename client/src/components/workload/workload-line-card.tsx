@@ -43,6 +43,7 @@ export function WorkloadLineCard({
   const fieldId = (field: DraftField) => `line-${line.id}-${field}`;
   const models = line.provider ? modelsForProvider(line.provider) : [];
   const title = line.label.trim() || `Workload ${index + 1}`;
+  const guessed = (field: DraftField) => line.aiInferred?.includes(field) ?? false;
 
   const text = (field: DraftField) => ({
     value: line[field],
@@ -73,11 +74,11 @@ export function WorkloadLineCard({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <FormField id={fieldId("label")} label="Name (optional)" hint="e.g. Support bot" error={errors.label}>
+        <FormField id={fieldId("label")} label="Name (optional)" hint="e.g. Support bot" error={errors.label} aiGuess={guessed("label")}>
           <Input className={inputClass} maxLength={80} autoComplete="off" {...text("label")} />
         </FormField>
 
-        <FormField id={fieldId("provider")} label="Provider" error={errors.provider}>
+        <FormField id={fieldId("provider")} label="Provider" error={errors.provider} aiGuess={guessed("provider")}>
           <NativeSelect
             value={line.provider}
             onChange={(e) => onChange(line.id, { provider: e.target.value as ProviderId | "", modelId: "" })}
@@ -96,7 +97,7 @@ export function WorkloadLineCard({
           id={fieldId("modelId")}
           label="Current model"
           hint={line.provider && models.length === 0 ? "Verified model list coming soon." : undefined}
-          error={errors.modelId}
+          error={errors.modelId} aiGuess={guessed("modelId")}
         >
           <NativeSelect
             value={line.modelId}
@@ -117,7 +118,7 @@ export function WorkloadLineCard({
           id={fieldId("requestsPerMonth")}
           label="Requests per month"
           hint="API calls, not users"
-          error={errors.requestsPerMonth}
+          error={errors.requestsPerMonth} aiGuess={guessed("requestsPerMonth")}
         >
           <Input className={inputClass} inputMode="numeric" placeholder="40,000" autoComplete="off" {...text("requestsPerMonth")} />
         </FormField>
@@ -126,7 +127,7 @@ export function WorkloadLineCard({
           id={fieldId("avgInputTokens")}
           label="Avg input tokens / request"
           hint="Prompt + context. ~750 words ≈ 1,000 tokens"
-          error={errors.avgInputTokens}
+          error={errors.avgInputTokens} aiGuess={guessed("avgInputTokens")}
         >
           <Input className={inputClass} inputMode="numeric" placeholder="2,000" autoComplete="off" {...text("avgInputTokens")} />
         </FormField>
@@ -135,12 +136,12 @@ export function WorkloadLineCard({
           id={fieldId("avgOutputTokens")}
           label="Avg output tokens / request"
           hint="Length of the model's reply"
-          error={errors.avgOutputTokens}
+          error={errors.avgOutputTokens} aiGuess={guessed("avgOutputTokens")}
         >
           <Input className={inputClass} inputMode="numeric" placeholder="300" autoComplete="off" {...text("avgOutputTokens")} />
         </FormField>
 
-        <FormField id={fieldId("taskType")} label="Task type" error={errors.taskType}>
+        <FormField id={fieldId("taskType")} label="Task type" error={errors.taskType} aiGuess={guessed("taskType")}>
           <NativeSelect
             value={line.taskType}
             onChange={(e) => onChange(line.id, { taskType: e.target.value as TaskType | "" })}
@@ -155,7 +156,7 @@ export function WorkloadLineCard({
           </NativeSelect>
         </FormField>
 
-        <FormField id={fieldId("quality")} label="Quality requirement" error={errors.quality}>
+        <FormField id={fieldId("quality")} label="Quality requirement" error={errors.quality} aiGuess={guessed("quality")}>
           <NativeSelect
             value={line.quality}
             onChange={(e) => onChange(line.id, { quality: e.target.value as QualityRequirement | "" })}
@@ -176,7 +177,7 @@ export function WorkloadLineCard({
           id={fieldId("cacheablePrefixPercent")}
           label="Repeated prefix (% of input)"
           hint="System prompt or shared context sent on every call"
-          error={errors.cacheablePrefixPercent}
+          error={errors.cacheablePrefixPercent} aiGuess={guessed("cacheablePrefixPercent")}
         >
           <PercentInput {...text("cacheablePrefixPercent")} />
         </FormField>
@@ -185,7 +186,7 @@ export function WorkloadLineCard({
           id={fieldId("batchablePercent")}
           label="Can wait 24h (% of requests)"
           hint="Nightly jobs, back-fills, offline evals"
-          error={errors.batchablePercent}
+          error={errors.batchablePercent} aiGuess={guessed("batchablePercent")}
         >
           <PercentInput {...text("batchablePercent")} />
         </FormField>

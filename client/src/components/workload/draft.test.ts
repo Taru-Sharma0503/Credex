@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyLine, validateDraft, type WorkloadLineDraft } from "./draft";
+import { createEmptyLine, draftFromIntake, isBlankLine, validateDraft, type WorkloadLineDraft } from "./draft";
 
 const filled = (overrides: Partial<WorkloadLineDraft> = {}): WorkloadLineDraft => ({
   ...createEmptyLine(),
@@ -52,5 +52,38 @@ describe("validateDraft", () => {
     const result = validateDraft([line]);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.errors[line.id]?.avgInputTokens).toBe("Input tokens must be a number.");
+  });
+});
+
+describe("draftFromIntake", () => {
+  it("fills found values, keeps missing ones empty, and carries AI guesses", () => {
+    const draft = draftFromIntake({
+      label: "Support bot",
+      provider: "anthropic",
+      modelId: "claude-sonnet-5-5",
+      requestsPerMonth: 60876,
+      avgInputTokens: 1500,
+      cacheablePrefixShare: 0.625,
+      inferred: ["avgInputTokens", "cacheablePrefixShare"],
+    });
+    expect(draft).toMatchObject({
+      label: "Support bot",
+      provider: "anthropic",
+      modelId: "claude-sonnet-5-5",
+      requestsPerMonth: "60876",
+      avgInputTokens: "1500",
+      avgOutputTokens: "",
+      taskType: "",
+      cacheablePrefixPercent: "62.5",
+      batchablePercent: "0",
+      aiInferred: ["avgInputTokens", "cacheablePrefixPercent"],
+    });
+    // Still needs the user's input before it can be calculated.
+    expect(validateDraft([draft]).ok).toBe(false);
+  });
+
+  it("treats only untouched lines as blank", () => {
+    expect(isBlankLine(createEmptyLine())).toBe(true);
+    expect(isBlankLine({ ...createEmptyLine(), requestsPerMonth: "5" })).toBe(false);
   });
 });
