@@ -1,0 +1,16 @@
+{
+  "name": "@meterline/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Playwright end-to-end tests: a production build of the client against an in-memory API.",
+  "scripts": {
+    "e2e": "playwright test",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "tsx": "^4.23.16"
+  }
+}
