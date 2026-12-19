@@ -1,4 +1,14 @@
+import { getModelById } from "@meterline/shared";
 import { z } from "zod";
+
+/** The assignment's hard limit. The env var can lower the cap, never raise it. */
+export const MAX_DAILY_LLM_CAP_USD = 5;
+
+const optionalString = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v ? v : undefined));
 
 /**
  * Environment is validated once at startup, so a missing or malformed variable
@@ -16,6 +26,17 @@ const EnvSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean),
     ),
+  /** Postgres (Neon). Without it, AI intake stays off: the spend cap can't be enforced safely. */
+  DATABASE_URL: optionalString,
+  /** Without a key, AI intake is off and the manual form is the only input. */
+  GEMINI_API_KEY: optionalString,
+  /** Must be a Google model in our price catalog, so its cost can be calculated. */
+  GEMINI_MODEL: z
+    .string()
+    .default("gemini-3.5-flash-lite")
+    .refine((id) => getModelById(id)?.provider === "google", "must be a Google model from the price catalog"),
+  LLM_DAILY_CAP_USD: z.coerce.number().positive().max(MAX_DAILY_LLM_CAP_USD).default(MAX_DAILY_LLM_CAP_USD),
+  INTAKE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(15_000),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

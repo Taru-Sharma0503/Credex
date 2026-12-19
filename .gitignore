@@ -29,3 +29,6 @@ Thumbs.db
 
 # assignment brief (not ours to redistribute)
 *.pdf
+
+# Prisma client is generated from server/prisma/schema.prisma
+server/src/generated/

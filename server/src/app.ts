@@ -3,10 +3,15 @@ import express from "express";
 import helmet from "helmet";
 import type { Env } from "./config/env";
 import { errorHandler, notFound } from "./middleware/error-handler";
-import { apiRouter } from "./routes";
+import { createIntakeRateLimit } from "./middleware/rate-limit";
+import { createApiRouter, type RouterDeps } from "./routes";
 
-/** Builds the Express app without listening, so tests can drive it with Supertest. */
-export function createApp(env: Env) {
+/**
+ * Builds the Express app without listening, so tests can drive it with
+ * Supertest. Services are passed in (not imported), so tests can use fakes
+ * for Gemini and the database.
+ */
+export function createApp(env: Env, deps: Partial<RouterDeps> = {}) {
   const app = express();
 
   app.disable("x-powered-by");
@@ -15,7 +20,13 @@ export function createApp(env: Env) {
   app.use(cors({ origin: env.CORS_ORIGINS }));
   app.use(express.json({ limit: "32kb" })); // Small cap: no endpoint needs large bodies.
 
-  app.use("/api", apiRouter);
+  app.use(
+    "/api",
+    createApiRouter({
+      intake: deps.intake ?? null,
+      intakeRateLimit: deps.intakeRateLimit ?? createIntakeRateLimit(),
+    }),
+  );
 
   app.use(notFound);
   app.use(errorHandler);

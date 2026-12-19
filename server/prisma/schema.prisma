@@ -1,0 +1,21 @@
+// Prisma 7: the generated client lives in our source tree and talks to
+// Postgres through the `pg` driver adapter (see src/db/prisma.ts).
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// One row per UTC day: how much LLM spend has been reserved or used.
+/// Updated with a single conditional upsert so concurrent requests can never
+/// push the total past the daily cap (see src/services/spend/ledger.ts).
+model LlmDailySpend {
+  day         DateTime @id @db.Date
+  reservedUsd Decimal  @default(0) @map("reserved_usd") @db.Decimal(12, 6)
+  updatedAt   DateTime @default(now()) @map("updated_at")
+
+  @@map("llm_daily_spend")
+}

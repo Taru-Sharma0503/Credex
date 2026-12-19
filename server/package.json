@@ -4,17 +4,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=../.env src/server.ts",
-    "build": "tsup",
+    "dev": "npm run db:generate && tsx watch --env-file-if-exists=../.env src/server.ts",
+    "build": "npm run db:generate && tsup",
     "start": "node dist/server.js",
     "lint": "eslint .",
-    "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "typecheck": "npm run db:generate && tsc -p tsconfig.json",
+    "test": "npm run db:generate && vitest run",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {
+    "@google/genai": "^3.12.0",
     "@meterline/shared": "^0.1.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "cors": "^2.8.6",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
     "zod": "^4.6.7"
   },
@@ -22,6 +28,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/supertest": "^7.2.1",
+    "prisma": "^7.10.1",
     "supertest": "^7.3.2",
     "tsup": "^9.0.0",
     "tsx": "^4.23.16"
