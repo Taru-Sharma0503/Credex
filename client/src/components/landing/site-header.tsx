@@ -12,12 +12,12 @@ export function SiteHeader() {
           </span>
           {site.productName}
         </Link>
-        <a
-          href="#workload"
+        <Link
+          href="/#workload"
           className="rounded-md px-3 py-2 text-sm font-medium text-primary hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           Check my bill
-        </a>
+        </Link>
       </div>
     </header>
   );

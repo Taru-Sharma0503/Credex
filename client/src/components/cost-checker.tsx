@@ -4,11 +4,12 @@ import { EngineError, analyzeWorkload, type Workload, type WorkloadAnalysis } fr
 import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ResultsView } from "@/components/results/results-view";
+import { ShareReport } from "@/components/results/share-report";
 import { WorkloadForm } from "@/components/workload/workload-form";
 
 type State =
   | { kind: "empty" }
-  | { kind: "ready"; analysis: WorkloadAnalysis; stale: boolean }
+  | { kind: "ready"; workload: Workload; analysis: WorkloadAnalysis; stale: boolean }
   | { kind: "error"; message: string };
 
 /**
@@ -28,7 +29,7 @@ export function CostChecker() {
 
   const calculate = (workload: Workload) => {
     try {
-      setState({ kind: "ready", analysis: analyzeWorkload(workload), stale: false });
+      setState({ kind: "ready", workload, analysis: analyzeWorkload(workload), stale: false });
     } catch (error) {
       // Only expected for a saved draft that references a model we've since removed.
       const message =
@@ -55,9 +56,15 @@ export function CostChecker() {
           aria-labelledby="results-title"
           className="mt-12 scroll-mt-4 outline-none"
         >
-          <h2 id="results-title" className="mb-6 text-2xl font-semibold tracking-tight">
-            Your savings report
-          </h2>
+          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <h2 id="results-title" className="text-2xl font-semibold tracking-tight">
+              Your savings report
+            </h2>
+            {state.kind === "ready" ? (
+              // A new key per calculation resets any link, so it always matches the numbers shown.
+              <ShareReport key={focusRequest} workload={state.workload} disabled={state.stale} />
+            ) : null}
+          </div>
           {state.kind === "error" ? (
             <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
               {state.message}
@@ -74,7 +81,7 @@ export function CostChecker() {
                 </p>
               ) : null}
               <div className={state.stale ? "opacity-60 transition-opacity" : undefined}>
-                <ResultsView analysis={state.analysis} />
+                <ResultsView analysis={state.analysis} workload={state.workload} />
               </div>
             </>
           )}

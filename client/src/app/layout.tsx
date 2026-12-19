@@ -14,6 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  // Turns relative OG/canonical URLs into absolute ones, which link previews require.
+  metadataBase: new URL(site.url),
   title: {
     default: `${site.productName}: free LLM cost optimizer`,
     template: `%s · ${site.productName}`,

@@ -1,7 +1,7 @@
-import type { LineAnalysis } from "@meterline/shared";
+import type { LineAnalysis, WorkloadLine } from "@meterline/shared";
 import { ArrowRight, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { formatUsd, percentSaved } from "@/lib/format";
+import { formatInteger, formatUsd, percentSaved } from "@/lib/format";
 
 function actionsFor(line: LineAnalysis): string[] {
   const actions: string[] = [];
@@ -15,7 +15,12 @@ function actionsFor(line: LineAnalysis): string[] {
   return actions;
 }
 
-export function LineBreakdown({ line, index }: { line: LineAnalysis; index: number }) {
+/** "30,000 requests/month · 1,500 tokens in · 300 out": the volumes behind the numbers. */
+function volumesFor(input: WorkloadLine): string {
+  return `${formatInteger(input.requestsPerMonth)} requests/month · ${formatInteger(input.avgInputTokens)} tokens in · ${formatInteger(input.avgOutputTokens)} out`;
+}
+
+export function LineBreakdown({ line, input, index }: { line: LineAnalysis; input?: WorkloadLine; index: number }) {
   const title = line.label?.trim() || `Workload ${index + 1}`;
   const saved = line.currentMonthlyCost - line.optimizedMonthlyCost;
   const actions = actionsFor(line);
@@ -29,6 +34,7 @@ export function LineBreakdown({ line, index }: { line: LineAnalysis; index: numb
             {title}
           </h4>
           <p className="text-sm text-muted-foreground">Today on {line.currentModelName}</p>
+          {input ? <p className="text-xs text-muted-foreground tabular-nums">{volumesFor(input)}</p> : null}
         </div>
         <div className="flex items-center gap-2 text-sm tabular-nums">
           <span className="text-muted-foreground line-through decoration-muted-foreground/50">

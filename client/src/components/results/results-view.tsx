@@ -1,4 +1,6 @@
-import { ASSUMPTIONS, PRICES_CHECKED_AT, type WorkloadAnalysis } from "@meterline/shared";
+import { ASSUMPTIONS, PRICES_CHECKED_AT, type Workload, type WorkloadAnalysis } from "@meterline/shared";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { formatUsd, percentSaved } from "@/lib/format";
 import { conversionBranch } from "./conversion";
 import { ConversionPanel } from "./conversion-panel";
@@ -15,12 +17,43 @@ function Stat({ label, value, sub, emphasis }: { label: string; value: string; s
   );
 }
 
+/** Shown instead of the email follow-up on a shared report: the visitor isn't the owner, so invite them to run their own. */
+function TryItYourself() {
+  return (
+    <section aria-labelledby="try-title" className="rounded-xl border border-primary/30 bg-accent p-4 sm:p-6">
+      <h3 id="try-title" className="font-semibold">
+        What would your LLM bill look like?
+      </h3>
+      <p className="mt-1 text-sm text-pretty text-muted-foreground">
+        Describe your own workloads and get the same line-by-line breakdown in about a minute. Free, no login.
+      </p>
+      <Link
+        href="/#workload"
+        className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      >
+        Check my LLM bill
+        <ArrowRight aria-hidden="true" className="size-4" />
+      </Link>
+    </section>
+  );
+}
+
+interface ResultsViewProps {
+  analysis: WorkloadAnalysis;
+  /** The inputs behind the analysis, in the same line order; used to show volumes. */
+  workload: Workload;
+  /** "owner" right after calculating; "public" on a shared link. */
+  variant?: "owner" | "public";
+  /** Price-check date the numbers are based on (a saved report keeps the date it was made with). */
+  pricesCheckedAt?: string;
+}
+
 /**
  * Everything below the form once the engine has run. Pure presentation: it
- * receives a finished analysis, so the same component can render a shared
- * report later.
+ * receives a finished analysis, so the same component renders a fresh result
+ * and a shared report.
  */
-export function ResultsView({ analysis }: { analysis: WorkloadAnalysis }) {
+export function ResultsView({ analysis, workload, variant = "owner", pricesCheckedAt = PRICES_CHECKED_AT }: ResultsViewProps) {
   const t = analysis.totals;
   const pct = percentSaved(t.currentMonthly, t.optimizedMonthly);
 
@@ -50,11 +83,15 @@ export function ResultsView({ analysis }: { analysis: WorkloadAnalysis }) {
         </p>
       </section>
 
-      <ConversionPanel
-        branch={conversionBranch(t.monthlySavings)}
-        selfServeMonthly={t.monthlySavings}
-        withCommitmentMonthly={t.monthlySavingsWithCommitment}
-      />
+      {variant === "owner" ? (
+        <ConversionPanel
+          branch={conversionBranch(t.monthlySavings)}
+          selfServeMonthly={t.monthlySavings}
+          withCommitmentMonthly={t.monthlySavingsWithCommitment}
+        />
+      ) : (
+        <TryItYourself />
+      )}
 
       <section aria-labelledby="levers-title" className="rounded-xl border bg-card p-4 sm:p-6">
         <h3 id="levers-title" className="font-semibold">
@@ -69,7 +106,7 @@ export function ResultsView({ analysis }: { analysis: WorkloadAnalysis }) {
           Workload by workload
         </h3>
         {analysis.lines.map((line, i) => (
-          <LineBreakdown key={line.lineId} line={line} index={i} />
+          <LineBreakdown key={line.lineId} line={line} input={workload.lines[i]} index={i} />
         ))}
       </section>
 
@@ -83,7 +120,7 @@ export function ResultsView({ analysis }: { analysis: WorkloadAnalysis }) {
           ))}
           <li>
             Prices are public list prices from each provider&apos;s official pricing page, checked on{" "}
-            {PRICES_CHECKED_AT}. Negotiated or enterprise prices may differ.
+            {pricesCheckedAt}. Negotiated or enterprise prices may differ.
           </li>
         </ul>
       </section>

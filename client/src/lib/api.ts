@@ -3,7 +3,7 @@
  * { ok: true, data } or { ok: false, error: { code, message } }; network
  * failures are folded into the same shape so callers handle one type.
  */
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
 
