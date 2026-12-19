@@ -19,3 +19,19 @@ model LlmDailySpend {
 
   @@map("llm_daily_spend")
 }
+
+/// A saved savings report, reachable by anyone who has its public link.
+/// `workload` has free-text labels removed before it is stored, and `analysis`
+/// is the engine's output computed on the server at save time. Storing the
+/// result (not just the inputs) keeps a shared link showing the same numbers
+/// even after prices or models in the catalog change.
+model Report {
+  id              String   @id @default(uuid())
+  publicId        String   @unique @map("public_id") @db.VarChar(16)
+  workload        Json
+  analysis        Json
+  pricesCheckedAt String   @map("prices_checked_at") @db.VarChar(10)
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@map("report")
+}

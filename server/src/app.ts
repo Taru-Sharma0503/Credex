@@ -3,7 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import type { Env } from "./config/env";
 import { errorHandler, notFound } from "./middleware/error-handler";
-import { createIntakeRateLimit } from "./middleware/rate-limit";
+import { createIntakeRateLimit, createReportRateLimit } from "./middleware/rate-limit";
 import { createApiRouter, type RouterDeps } from "./routes";
 
 /**
@@ -25,6 +25,8 @@ export function createApp(env: Env, deps: Partial<RouterDeps> = {}) {
     createApiRouter({
       intake: deps.intake ?? null,
       intakeRateLimit: deps.intakeRateLimit ?? createIntakeRateLimit(),
+      reports: deps.reports ?? null,
+      reportRateLimit: deps.reportRateLimit ?? createReportRateLimit(),
     }),
   );
 
