@@ -32,6 +32,32 @@ model Report {
   analysis        Json
   pricesCheckedAt String   @map("prices_checked_at") @db.VarChar(10)
   createdAt       DateTime @default(now()) @map("created_at")
+  leads           Lead[]
 
   @@map("report")
+}
+
+/// Someone who asked for a report by email. Kept in its own table so personal
+/// data (email, company, role) is never part of a report row: the public
+/// report endpoint selects report columns only and never joins this table.
+model Lead {
+  id          String    @id @default(uuid())
+  reportId    String    @map("report_id")
+  report      Report    @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  email       String    @db.VarChar(254)
+  company     String?   @db.VarChar(100)
+  role        String?   @db.VarChar(80)
+  spendBand   String?   @map("spend_band") @db.VarChar(20)
+  /// Which follow-up applied, decided on the server from the report's savings.
+  followUp    String    @map("follow_up") @db.VarChar(20)
+  /// pending | sent | failed | not_configured | limited
+  emailStatus String    @default("pending") @map("email_status") @db.VarChar(20)
+  emailSentAt DateTime? @map("email_sent_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  /// One lead per report and address: resubmitting doesn't create duplicates or resend.
+  @@unique([reportId, email])
+  /// Supports the "emails sent to this address in the last 24 hours" check.
+  @@index([email, emailSentAt])
+  @@map("lead")
 }

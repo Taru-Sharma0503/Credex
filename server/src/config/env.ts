@@ -37,6 +37,15 @@ const EnvSchema = z.object({
     .refine((id) => getModelById(id)?.provider === "google", "must be a Google model from the price catalog"),
   LLM_DAILY_CAP_USD: z.coerce.number().positive().max(MAX_DAILY_LLM_CAP_USD).default(MAX_DAILY_LLM_CAP_USD),
   INTAKE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(15_000),
+  /** Public URL of the web app, for links in emails. */
+  PUBLIC_SITE_URL: z
+    .url()
+    .default("http://localhost:3000")
+    .transform((u) => u.replace(/\/$/, "")),
+  /** Without a key, leads are still saved but no email is sent. */
+  RESEND_API_KEY: optionalString,
+  /** Sender, e.g. "Meterline <reports@your-verified-domain.com>". Resend only sends from verified domains. */
+  EMAIL_FROM: z.string().trim().default("Meterline Cost Check <onboarding@resend.dev>"),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

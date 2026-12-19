@@ -4,6 +4,9 @@ import { createPrisma } from "./db/prisma";
 import type { PrismaClient } from "./generated/prisma/client";
 import { createIntakeService, type IntakeService } from "./services/intake/intake.service";
 import { GeminiLlmClient } from "./services/intake/llm-client";
+import { ResendMailer } from "./services/email/mailer";
+import { PrismaLeadStore } from "./services/leads/lead-store";
+import { createLeadService, type LeadService } from "./services/leads/lead.service";
 import { PrismaReportStore } from "./services/reports/report-store";
 import { createReportService, type ReportService } from "./services/reports/report.service";
 import { PrismaSpendLedger } from "./services/spend/ledger";
@@ -42,7 +45,21 @@ function buildReports(): ReportService | null {
   return createReportService({ store: new PrismaReportStore(prisma) });
 }
 
-const app = createApp(env, { intake: buildIntake(), reports: buildReports() });
+/** Leads need the database (they belong to a saved report). Email is optional on top. */
+function buildLeads(reports: ReportService | null): LeadService | null {
+  if (!prisma || !reports) return null;
+  if (!env.RESEND_API_KEY) console.log("Report emails: off (needs RESEND_API_KEY). Leads are still saved.");
+  return createLeadService({
+    store: new PrismaLeadStore(prisma),
+    reports,
+    mailer: env.RESEND_API_KEY ? new ResendMailer(env.RESEND_API_KEY, env.EMAIL_FROM) : null,
+    siteUrl: env.PUBLIC_SITE_URL,
+    productName: "Meterline Cost Check",
+  });
+}
+
+const reports = buildReports();
+const app = createApp(env, { intake: buildIntake(), reports, leads: buildLeads(reports) });
 
 app.listen(env.PORT, () => {
   console.log(`API listening on http://localhost:${env.PORT}`);

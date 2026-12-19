@@ -43,3 +43,11 @@ export function createIntakeRateLimit({ limit = 10, windowMs = FIFTEEN_MINUTES }
 export function createReportRateLimit({ limit = 20, windowMs = FIFTEEN_MINUTES }: Partial<LimitOptions> = {}) {
   return perIpLimit({ limit, windowMs }, "Too many reports saved from your network. Please wait a few minutes and try again.");
 }
+
+/**
+ * The email form. Tighter than reports because every accepted request can send
+ * an email; the per-address daily cap in the lead service is the second guard.
+ */
+export function createLeadRateLimit({ limit = 5, windowMs = 60 * 60 * 1000 }: Partial<LimitOptions> = {}) {
+  return perIpLimit({ limit, windowMs }, "Too many requests from your network. Please wait a while and try again.");
+}
