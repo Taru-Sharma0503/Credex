@@ -1,8 +1,9 @@
 import { ASSUMPTIONS, PRICES_CHECKED_AT, type Workload, type WorkloadAnalysis } from "@meterline/shared";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { formatUsd, percentSaved } from "@/lib/format";
-import { conversionBranch } from "./conversion";
+import { conversionBranch, type ConversionBranch } from "./conversion";
 import { ConversionPanel } from "./conversion-panel";
 import { LeverChart } from "./lever-chart";
 import { LineBreakdown } from "./line-breakdown";
@@ -46,6 +47,8 @@ interface ResultsViewProps {
   variant?: "owner" | "public";
   /** Price-check date the numbers are based on (a saved report keeps the date it was made with). */
   pricesCheckedAt?: string;
+  /** Owner view only: the email form, rendered inside the follow-up panel for the given branch. */
+  renderFollowUp?: (branch: ConversionBranch) => ReactNode;
 }
 
 /**
@@ -53,8 +56,15 @@ interface ResultsViewProps {
  * receives a finished analysis, so the same component renders a fresh result
  * and a shared report.
  */
-export function ResultsView({ analysis, workload, variant = "owner", pricesCheckedAt = PRICES_CHECKED_AT }: ResultsViewProps) {
+export function ResultsView({
+  analysis,
+  workload,
+  variant = "owner",
+  pricesCheckedAt = PRICES_CHECKED_AT,
+  renderFollowUp,
+}: ResultsViewProps) {
   const t = analysis.totals;
+  const branch = conversionBranch(t.monthlySavings);
   const pct = percentSaved(t.currentMonthly, t.optimizedMonthly);
 
   return (
@@ -85,10 +95,12 @@ export function ResultsView({ analysis, workload, variant = "owner", pricesCheck
 
       {variant === "owner" ? (
         <ConversionPanel
-          branch={conversionBranch(t.monthlySavings)}
+          branch={branch}
           selfServeMonthly={t.monthlySavings}
           withCommitmentMonthly={t.monthlySavingsWithCommitment}
-        />
+        >
+          {renderFollowUp?.(branch)}
+        </ConversionPanel>
       ) : (
         <TryItYourself />
       )}

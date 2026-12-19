@@ -4,7 +4,9 @@ import { EngineError, analyzeWorkload, type Workload, type WorkloadAnalysis } fr
 import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ResultsView } from "@/components/results/results-view";
+import { LeadForm } from "@/components/results/lead-form";
 import { ShareReport } from "@/components/results/share-report";
+import { useReportLink } from "@/hooks/use-report-link";
 import { WorkloadForm } from "@/components/workload/workload-form";
 
 type State =
@@ -56,37 +58,52 @@ export function CostChecker() {
           aria-labelledby="results-title"
           className="mt-12 scroll-mt-4 outline-none"
         >
-          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <h2 id="results-title" className="text-2xl font-semibold tracking-tight">
-              Your savings report
-            </h2>
-            {state.kind === "ready" ? (
-              // A new key per calculation resets any link, so it always matches the numbers shown.
-              <ShareReport key={focusRequest} workload={state.workload} disabled={state.stale} />
-            ) : null}
-          </div>
           {state.kind === "error" ? (
-            <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              {state.message}
-            </p>
-          ) : (
             <>
-              {state.stale ? (
-                <p
-                  role="status"
-                  className="mb-6 flex items-center gap-2 rounded-lg border border-chart-3/40 bg-chart-3/10 px-4 py-3 text-sm"
-                >
-                  <RefreshCw aria-hidden="true" className="size-4 shrink-0" />
-                  You changed your inputs. Press &ldquo;Calculate my savings&rdquo; to update this report.
-                </p>
-              ) : null}
-              <div className={state.stale ? "opacity-60 transition-opacity" : undefined}>
-                <ResultsView analysis={state.analysis} workload={state.workload} />
-              </div>
+              <h2 id="results-title" className="mb-6 text-2xl font-semibold tracking-tight">
+                Your savings report
+              </h2>
+              <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+                {state.message}
+              </p>
             </>
+          ) : (
+            // A new key per calculation resets the saved link and email form, so they always match the numbers shown.
+            <Report key={focusRequest} workload={state.workload} analysis={state.analysis} stale={state.stale} />
           )}
         </section>
       ) : null}
+    </>
+  );
+}
+
+/** One calculated report: heading, share link, results and the email form, all sharing one saved report. */
+function Report({ workload, analysis, stale }: { workload: Workload; analysis: WorkloadAnalysis; stale: boolean }) {
+  const link = useReportLink(workload);
+  return (
+    <>
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <h2 id="results-title" className="text-2xl font-semibold tracking-tight">
+          Your savings report
+        </h2>
+        <ShareReport link={link} disabled={stale} />
+      </div>
+      {stale ? (
+        <p
+          role="status"
+          className="mb-6 flex items-center gap-2 rounded-lg border border-chart-3/40 bg-chart-3/10 px-4 py-3 text-sm"
+        >
+          <RefreshCw aria-hidden="true" className="size-4 shrink-0" />
+          You changed your inputs. Press &ldquo;Calculate my savings&rdquo; to update this report.
+        </p>
+      ) : null}
+      <div className={stale ? "opacity-60 transition-opacity" : undefined}>
+        <ResultsView
+          analysis={analysis}
+          workload={workload}
+          renderFollowUp={(branch) => <LeadForm branch={branch} link={link} disabled={stale} />}
+        />
+      </div>
     </>
   );
 }

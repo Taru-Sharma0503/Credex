@@ -7,7 +7,7 @@ interface Props {
   branch: ConversionBranch;
   selfServeMonthly: number;
   withCommitmentMonthly: number;
-  /** The email form is plugged in here once lead capture exists. */
+  /** The email form. */
   children?: ReactNode;
 }
 
