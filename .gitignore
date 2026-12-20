@@ -32,3 +32,6 @@ Thumbs.db
 
 # Prisma client is generated from server/prisma/schema.prisma
 server/src/generated/
+
+# Claude Code personal settings (may hold local permissions)
+.claude/settings.local.json
