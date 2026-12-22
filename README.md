@@ -4,7 +4,9 @@
 
 Meterline Cost Check is a free tool for developers and founders who pay for LLM APIs. You describe your workloads in a form or in plain English and get a line-by-line report: what you pay today, which cheaper models meet your quality bar, which pricing levers (prompt caching, batch, routing) you're missing, and what all of it saves per month and year. Every number comes from a deterministic engine priced from official provider pages. The LLM only reads your description; it never does the maths.
 
-**Live app:** TODO: not deployed yet  
+**Live app:** https://meterline-cost-check.vercel.app  
+**API health check:** https://meterline-api-alwe.onrender.com/api/health  
+**Sample report:** https://meterline-cost-check.vercel.app/r/4kIC_Qs69p38  
 **Demo video:** TODO
 
 ## Screenshots
@@ -53,7 +55,7 @@ All variables are listed with comments in [`.env.example`](.env.example).
 | `GEMINI_API_KEY` | server | for AI intake | Gemini key. Server only, never sent to the browser |
 | `GEMINI_MODEL` | server | no | Must be a Google model in the price catalog (default `gemini-3.5-flash-lite`) |
 | `LLM_DAILY_CAP_USD` | server | no | Daily LLM spend cap. Can be lowered, never above 5 |
-| `INTAKE_TIMEOUT_MS` | server | no | Gemini timeout (default 15000) |
+| `INTAKE_TIMEOUT_MS` | server | no | Time budget for a Gemini call and its one retry (default 15000) |
 | `RESEND_API_KEY` | server | for emails | Resend key |
 | `EMAIL_FROM` | server | for emails | Sender address on a verified domain |
 | `PUBLIC_SITE_URL` | server | yes in production | Web app URL, used for links in emails |
@@ -63,17 +65,25 @@ All variables are listed with comments in [`.env.example`](.env.example).
 
 ### Deploy
 
-**Not deployed yet.** The planned setup:
+The web app runs on Vercel, the API on Render and the database on Neon. Vercel and Render both deploy on every push to `main`.
 
-- **Database (Neon):** create a database and set `DATABASE_URL`. Apply migrations with `npm run db:migrate -w server`.
-- **API (Render web service):**
-  - Build command: `npm ci && npm run build -w server`
-  - Start command: `npm run start -w server`
-  - Set the server variables above, with `CORS_ORIGINS` and `PUBLIC_SITE_URL` pointing at the Vercel URL.
-- **Web app (Vercel):**
-  - Root directory: `client`
-  - Set `NEXT_PUBLIC_API_URL` to the Render URL and `NEXT_PUBLIC_SITE_URL` to the Vercel URL.
-  - The client imports the `shared` workspace, so Vercel has to install from the repo root. This hasn't been tried yet and is the first thing to check when deploying.
+1. **Database (Neon):** create a database, set `DATABASE_URL` in the root `.env`, then apply the migrations with `npm run db:migrate -w server`. Migrations don't run during a deploy, so repeat this whenever one is added.
+2. **API (Render web service, repo root):**
+   - Build command: `npm ci --include=dev && npm run build -w server`
+   - Start command: `npm run start -w server`
+   - Health check path: `/api/health`
+   - Set the server variables above, with `CORS_ORIGINS` and `PUBLIC_SITE_URL` set to the Vercel URL (no trailing slash). Render sets `PORT` itself.
+3. **Web app (Vercel):**
+   - Root directory: `client`, with "Include source files outside of the Root Directory" turned on, because the client imports the `shared` workspace
+   - Install command: `cd .. && npm ci --include=dev`. The default installs only the client workspace, and the build then fails because `@types/node` is listed in the root `package.json`.
+   - Node.js version: 24.x
+   - Set `NEXT_PUBLIC_API_URL` to the Render URL and `NEXT_PUBLIC_SITE_URL` to the Vercel URL. They are baked in at build time, so redeploy after changing them.
+
+Current limits of the live version:
+
+- The API is on Render's free plan and sleeps when idle, so the first request after a break can take up to a minute.
+- Report emails are off, because no Resend key is set. Leads are still saved.
+- Gemini is sometimes overloaded. The server retries once, then asks the user to fill in the form.
 
 ## Decisions
 
