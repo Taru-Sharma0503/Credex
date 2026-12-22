@@ -100,7 +100,6 @@ Extract the workloads from this description.
   "properties": {
     "lines": {
       "type": "array",
-      "maxItems": 20,
       "items": {
         "type": "object",
         "properties": {
@@ -155,7 +154,6 @@ Extract the workloads from this description.
               "number",
               "null"
             ],
-            "minimum": 0,
             "description": "Requests in requestPeriod."
           },
           "requestPeriod": {
@@ -173,15 +171,13 @@ Extract the workloads from this description.
             "type": [
               "integer",
               "null"
-            ],
-            "minimum": 0
+            ]
           },
           "avgOutputTokens": {
             "type": [
               "integer",
               "null"
-            ],
-            "minimum": 0
+            ]
           },
           "taskType": {
             "type": [
@@ -212,17 +208,13 @@ Extract the workloads from this description.
             "type": [
               "number",
               "null"
-            ],
-            "minimum": 0,
-            "maximum": 100
+            ]
           },
           "canWaitPercent": {
             "type": [
               "number",
               "null"
-            ],
-            "minimum": 0,
-            "maximum": 100
+            ]
           },
           "inferredFields": {
             "type": "array",
@@ -260,7 +252,6 @@ Extract the workloads from this description.
     },
     "notes": {
       "type": "array",
-      "maxItems": 3,
       "items": {
         "type": "string"
       }

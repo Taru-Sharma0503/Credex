@@ -79,29 +79,29 @@ const nullable = (schema: Record<string, unknown>) => ({ ...schema, type: [schem
 
 /**
  * JSON Schema for Gemini's structured output (the supported subset:
- * type, enum, minimum/maximum, required, maxItems). Gemini enforces the shape;
- * we still validate every value with Zod afterwards (see gemini-output.ts).
+ * type, enum, required). Array and number limits are left out on purpose: Gemini
+ * rejects the schema as having "too many states" when they are included. Those
+ * limits are enforced afterwards in code (see gemini-output.ts).
  */
 export const RESPONSE_JSON_SCHEMA = {
   type: "object",
   properties: {
     lines: {
       type: "array",
-      maxItems: LIMITS.maxLines,
       items: {
         type: "object",
         properties: {
           label: { type: "string", description: "Short name for the workload." },
           provider: nullable({ type: "string", enum: [...PROVIDER_IDS] }),
           model: nullable({ type: "string", enum: MODELS.map((m) => m.id) }),
-          requestCount: nullable({ type: "number", minimum: 0, description: "Requests in requestPeriod." }),
+          requestCount: nullable({ type: "number", description: "Requests in requestPeriod." }),
           requestPeriod: nullable({ type: "string", enum: ["day", "week", "month"] }),
-          avgInputTokens: nullable({ type: "integer", minimum: 0 }),
-          avgOutputTokens: nullable({ type: "integer", minimum: 0 }),
+          avgInputTokens: nullable({ type: "integer" }),
+          avgOutputTokens: nullable({ type: "integer" }),
           taskType: nullable({ type: "string", enum: [...TASK_TYPES] }),
           quality: nullable({ type: "string", enum: [...QUALITY_REQUIREMENTS] }),
-          repeatedPrefixPercent: nullable({ type: "number", minimum: 0, maximum: 100 }),
-          canWaitPercent: nullable({ type: "number", minimum: 0, maximum: 100 }),
+          repeatedPrefixPercent: nullable({ type: "number" }),
+          canWaitPercent: nullable({ type: "number" }),
           inferredFields: { type: "array", items: { type: "string", enum: [...RAW_FIELD_NAMES] } },
         },
         required: [
@@ -120,7 +120,7 @@ export const RESPONSE_JSON_SCHEMA = {
         ],
       },
     },
-    notes: { type: "array", maxItems: 3, items: { type: "string" } },
+    notes: { type: "array", items: { type: "string" } },
   },
   required: ["lines", "notes"],
 } as const;
