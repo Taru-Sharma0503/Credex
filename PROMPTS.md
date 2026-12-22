@@ -14,7 +14,7 @@ The prompt text lives in [`server/src/services/intake/prompt.ts`](server/src/ser
 | `thinking_level` | `minimal` | Extraction needs little reasoning; thinking tokens are billed as output. |
 | `store` | `false` | We don't want users' descriptions kept on Google's side. |
 | `automatic_continuation` | `false` | Each continuation hop is billed again; one call must have a known worst-case cost. |
-| Timeout / retries | 15 s (env `INTAKE_TIMEOUT_MS`), no retries | A retry would double cost and latency; the user can retry or use the form. |
+| Timeout / retries | 15 s (env `INTAKE_TIMEOUT_MS`), shared by one retry, only on a 503 (overloaded) | Overload usually passes quickly. The retry reserves its own worst-case cost, and other errors aren't retried, so cost and latency stay bounded. |
 
 ## System prompt
 
@@ -297,4 +297,8 @@ Before each call the server reserves the worst-case cost (prompt characters ÷ 3
 
 ## Failed experiments and corrections
 
-None recorded yet. As of 2026-12-19 the prompt has **not been run against the live Gemini API**, because no API key is configured in this environment. It has only been exercised with a fake client in tests and in a local UI check. This section will be filled in with real results (what failed and how the prompt changed) once it has been tested with real descriptions.
+First run against the live Gemini API on 2026-12-22, with a handful of descriptions:
+
+- **Schema rejected (fixed).** Every call failed with a 400: the schema had "too many states for serving". Array limits (`maxItems`) and number limits (`minimum`/`maximum`) were removed from the schema; `gemini-output.ts` already enforced them. The prompt text didn't change.
+- **Overload errors (mitigated).** `gemini-3.5-flash-lite` often returned 503 "high demand", so the server now retries once when time allows. If that fails too, the user gets the manual form.
+- **What worked.** A single workload, two workloads in one description, page and word counts converted to tokens and marked as inferred, and unrelated text returning no workloads.

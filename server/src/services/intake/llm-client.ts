@@ -29,6 +29,17 @@ export class LlmTimeoutError extends Error {
   }
 }
 
+/** The provider refused the call because it is overloaded (HTTP 503). Usually passes within seconds. */
+export class LlmOverloadedError extends Error {
+  constructor(message = "The AI provider is overloaded.") {
+    super(message);
+    this.name = "LlmOverloadedError";
+  }
+}
+
+/** The SDK's API errors carry the HTTP status. */
+const isOverloaded = (error: Error) => "status" in error && error.status === 503;
+
 export class GeminiLlmClient implements LlmClient {
   private readonly ai: GoogleGenAI;
 
@@ -53,7 +64,7 @@ export class GeminiLlmClient implements LlmClient {
           store: false,
           automatic_continuation: false,
         },
-        // One attempt within our own time budget; retries would multiply cost and latency.
+        // The SDK never retries: the intake service does, so each attempt is reserved against the daily cap.
         { timeout_ms: timeoutMs, retries: { strategy: "none" } },
       );
 
@@ -71,6 +82,7 @@ export class GeminiLlmClient implements LlmClient {
       if (error instanceof Error && /timeout|timed out|abort/i.test(`${error.name} ${error.message}`)) {
         throw new LlmTimeoutError();
       }
+      if (error instanceof Error && isOverloaded(error)) throw new LlmOverloadedError(error.message);
       throw error;
     }
   }

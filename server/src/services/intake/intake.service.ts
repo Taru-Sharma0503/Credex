@@ -1,9 +1,23 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { getModelById, type IntakeResult, type IntakeStatus } from "@meterline/shared";
 import { HttpError } from "../../utils/http";
 import { utcDay, type SpendLedger } from "../spend/ledger";
 import { normalizeGeminiOutput } from "./gemini-output";
-import { LlmTimeoutError, MAX_OUTPUT_TOKENS, THINKING_TOKEN_ALLOWANCE, type LlmClient, type LlmUsage } from "./llm-client";
+import {
+  LlmOverloadedError,
+  LlmTimeoutError,
+  MAX_OUTPUT_TOKENS,
+  THINKING_TOKEN_ALLOWANCE,
+  type LlmClient,
+  type LlmExtraction,
+  type LlmUsage,
+} from "./llm-client";
 import { SYSTEM_PROMPT, buildUserPrompt } from "./prompt";
+
+/** Pause before the single retry when Gemini is overloaded. */
+const RETRY_DELAY_MS = 1000;
+/** Don't start a retry that has less time than this to finish. */
+const MIN_RETRY_BUDGET_MS = 3000;
 
 export interface IntakeServiceOptions {
   llm: LlmClient;
@@ -11,7 +25,9 @@ export interface IntakeServiceOptions {
   /** Catalog id of the Gemini model, used to price each call. */
   modelId: string;
   capUsd: number;
+  /** Time budget for the whole extraction, including a retry. */
   timeoutMs: number;
+  retryDelayMs?: number;
   now?: () => Date;
 }
 
@@ -31,6 +47,7 @@ export function worstCaseInputTokens(description: string): number {
 
 export function createIntakeService(options: IntakeServiceOptions): IntakeService {
   const { llm, ledger, capUsd, timeoutMs } = options;
+  const retryDelayMs = options.retryDelayMs ?? RETRY_DELAY_MS;
   const now = options.now ?? (() => new Date());
   const model = getModelById(options.modelId);
   if (!model) throw new Error(`Gemini model "${options.modelId}" is not in the price catalog.`);
@@ -46,6 +63,32 @@ export function createIntakeService(options: IntakeServiceOptions): IntakeServic
       outputTokens: MAX_OUTPUT_TOKENS + THINKING_TOKEN_ALLOWANCE,
     });
 
+  /** Reserves the worst case, then calls Gemini once. Every attempt goes through here, so the cap covers retries too. */
+  async function attempt(description: string, day: string, reserved: number, budgetMs: number): Promise<LlmExtraction> {
+    if (!(await ledger.reserve(day, reserved, capUsd))) {
+      throw new HttpError(
+        503,
+        "DAILY_CAP_REACHED",
+        "AI fill has reached today's usage limit. Please fill in the form yourself; it works the same way.",
+      );
+    }
+    return llm.extract(description, budgetMs);
+  }
+
+  /** Retries once, only when Gemini says it is overloaded and there is enough time left. */
+  async function extractWithRetry(description: string, day: string, reserved: number): Promise<LlmExtraction> {
+    const startedAt = performance.now();
+    try {
+      return await attempt(description, day, reserved, timeoutMs);
+    } catch (error) {
+      const budgetMs = Math.floor(timeoutMs - (performance.now() - startedAt) - retryDelayMs);
+      if (!(error instanceof LlmOverloadedError) || budgetMs < MIN_RETRY_BUDGET_MS) throw error;
+      console.warn("[intake] Gemini is overloaded, retrying once.");
+      await sleep(retryDelayMs);
+      return attempt(description, day, reserved, budgetMs);
+    }
+  }
+
   return {
     async status() {
       // "Enough left for one more typical call" counts as enabled; a long description may still be refused.
@@ -59,18 +102,11 @@ export function createIntakeService(options: IntakeServiceOptions): IntakeServic
       const day = utcDay(now());
       const reserved = worstCaseCost(description);
 
-      if (!(await ledger.reserve(day, reserved, capUsd))) {
-        throw new HttpError(
-          503,
-          "DAILY_CAP_REACHED",
-          "AI fill has reached today's usage limit. Please fill in the form yourself; it works the same way.",
-        );
-      }
-
       let extraction;
       try {
-        extraction = await llm.extract(description, timeoutMs);
+        extraction = await extractWithRetry(description, day, reserved);
       } catch (error) {
+        if (error instanceof HttpError) throw error;
         // We can't know whether a failed call was billed, so the reservation is kept (conservative).
         if (error instanceof LlmTimeoutError) {
           throw new HttpError(504, "AI_TIMEOUT", "The AI took too long to answer. Please try again or fill in the form yourself.");

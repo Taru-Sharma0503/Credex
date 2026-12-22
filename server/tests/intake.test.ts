@@ -1,10 +1,10 @@
 import type { RequestHandler } from "express";
 import request from "supertest";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app";
 import { loadEnv } from "../src/config/env";
 import { createIntakeService } from "../src/services/intake/intake.service";
-import { LlmTimeoutError, type LlmClient } from "../src/services/intake/llm-client";
+import { GeminiLlmClient, LlmOverloadedError, LlmTimeoutError, type LlmClient } from "../src/services/intake/llm-client";
 import { InMemorySpendLedger, utcDay } from "../src/services/spend/ledger";
 
 const env = loadEnv({ NODE_ENV: "test" });
@@ -37,9 +37,10 @@ function setup({
   llm = { extract: vi.fn(async () => ({ text: goodOutput, usage: { inputTokens: 1200, outputTokens: 250 } })) } as LlmClient,
   capUsd = 5,
   rateLimit = noLimit,
-}: { llm?: LlmClient; capUsd?: number; rateLimit?: RequestHandler } = {}) {
+  timeoutMs = 5000,
+}: { llm?: LlmClient; capUsd?: number; rateLimit?: RequestHandler; timeoutMs?: number } = {}) {
   const ledger = new InMemorySpendLedger();
-  const intake = createIntakeService({ llm, ledger, modelId: "gemini-3.5-flash-lite", capUsd, timeoutMs: 5000, now: () => NOW });
+  const intake = createIntakeService({ llm, ledger, modelId: "gemini-3.5-flash-lite", capUsd, timeoutMs, retryDelayMs: 0, now: () => NOW });
   const app = createApp(env, { intake, intakeRateLimit: rateLimit });
   return { app, ledger, llm };
 }
@@ -138,6 +139,71 @@ describe("POST /api/intake", () => {
     spy.mockRestore();
     expect(res.status).toBe(502);
     expect(JSON.stringify(res.body)).not.toMatch(/AIza|secret/);
+  });
+
+  describe("when Gemini is overloaded", () => {
+    const overloaded = () => Promise.reject(new LlmOverloadedError());
+    const success = () => Promise.resolve({ text: goodOutput, usage: { inputTokens: 1200, outputTokens: 250 } });
+    const post = (app: ReturnType<typeof setup>["app"]) => request(app).post("/api/intake").send({ description: DESCRIPTION });
+
+    beforeEach(() => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      vi.spyOn(console, "error").mockImplementation(() => {});
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it("retries once and succeeds, within the original time budget", async () => {
+      const extract = vi.fn<LlmClient["extract"]>().mockImplementationOnce(overloaded).mockImplementationOnce(success);
+      const res = await post(setup({ llm: { extract } }).app);
+      expect(res.status).toBe(200);
+      expect(extract).toHaveBeenCalledTimes(2);
+      expect(extract.mock.calls[1]![1]).toBeLessThanOrEqual(5000);
+    });
+
+    it("gives up after one retry and keeps both reservations", async () => {
+      const single = setup({ llm: { extract: async () => ({ text: goodOutput, usage: null }) } });
+      await post(single.app);
+      const perCall = await single.ledger.total(DAY);
+
+      const extract = vi.fn<LlmClient["extract"]>(overloaded);
+      const { app, ledger } = setup({ llm: { extract } });
+      const res = await post(app);
+      expect(res.status).toBe(502);
+      expect(res.body.error.code).toBe("AI_FAILED");
+      expect(extract).toHaveBeenCalledTimes(2);
+      expect(await ledger.total(DAY)).toBeCloseTo(perCall * 2, 12);
+    });
+
+    it("does not retry when the daily cap can't cover a second call", async () => {
+      const extract = vi.fn<LlmClient["extract"]>(overloaded);
+      const { app } = setup({ llm: { extract }, capUsd: 0.015 });
+      const res = await post(app);
+      expect(res.body.error.code).toBe("DAILY_CAP_REACHED");
+      expect(extract).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not retry when too little time is left", async () => {
+      const extract = vi.fn<LlmClient["extract"]>(overloaded);
+      const res = await post(setup({ llm: { extract }, timeoutMs: 2000 }).app);
+      expect(res.status).toBe(502);
+      expect(extract).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not retry other failures", async () => {
+      const extract = vi.fn<LlmClient["extract"]>(() => Promise.reject(new Error("bad request")));
+      expect((await post(setup({ llm: { extract } }).app)).status).toBe(502);
+      expect(extract).toHaveBeenCalledTimes(1);
+    });
+
+    it("recognises a real SDK 503 and leaves retrying to the service", async () => {
+      const body = JSON.stringify({ error: { code: 503, message: "high demand", status: "UNAVAILABLE" } });
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async () => new Response(body, { status: 503, headers: { "content-type": "application/json" } }));
+      const client = new GeminiLlmClient("test-key", "gemini-3.5-flash-lite");
+      await expect(client.extract(DESCRIPTION, 5000)).rejects.toBeInstanceOf(LlmOverloadedError);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("rate-limits per IP", async () => {

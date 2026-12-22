@@ -1,9 +1,9 @@
 # Tests
 
-100 automated tests:
+106 automated tests:
 
 - 28 in `shared` (cost engine and schemas)
-- 43 in `server` (API, AI output validation, spend cap, reports, leads), plus 4 that need a Postgres database
+- 49 in `server` (API, AI output validation, spend cap, reports, leads), plus 4 that need a Postgres database
 - 11 in `client` (form and display logic)
 - 14 end-to-end tests in Playwright
 
@@ -25,7 +25,7 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, `npm test` and the server 
 
 | Requirement | Where |
 |---|---|
-| 8+ tests | 100 in total |
+| 8+ tests | 106 in total |
 | 5+ on the cost engine | 17 in `shared/src/engine/engine.test.ts` |
 | One proving levers aren't double-counted | `engine.test.ts`: "no double-counting / lever savings add up exactly to the total saving on every line", and "measures caching on the recommended model, not on the model being replaced" |
 | 2+ on validating LLM output | 8 in `server/tests/gemini-output.test.ts`, plus the 502 and 422 paths in `server/tests/intake.test.ts` |
@@ -109,6 +109,12 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, `npm test` and the server 
 | POST /api/intake | returns 504 on timeout and keeps the reservation |
 | POST /api/intake | returns 502 for unusable model output and 422 when no workload was found |
 | POST /api/intake | does not leak provider error details |
+| when Gemini is overloaded | retries once and succeeds, within the original time budget |
+| when Gemini is overloaded | gives up after one retry and keeps both reservations |
+| when Gemini is overloaded | does not retry when the daily cap can't cover a second call |
+| when Gemini is overloaded | does not retry when too little time is left |
+| when Gemini is overloaded | does not retry other failures |
+| when Gemini is overloaded | recognises a real SDK 503 and leaves retrying to the service |
 | POST /api/intake | rate-limits per IP |
 
 ## Reports, leads and API basics (`server`)

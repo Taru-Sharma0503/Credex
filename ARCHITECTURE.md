@@ -100,14 +100,14 @@ Four npm workspaces: `shared` (schemas, catalog, engine), `server`, `client` and
 
 | Bound | How |
 |---|---|
-| One call per request | No retries, no automatic continuation, no tool calls, no follow-up prompts |
+| One call per request, two at most | One retry, only when Gemini returns 503 (overloaded) and at least 3 s remain; it makes its own reservation. No automatic continuation, no tool calls, no follow-up prompts |
 | Output size | `max_output_tokens` 2,048, plus 2,048 tokens of headroom for thinking (`thinking_level: minimal`) |
 | Input size | Description capped at 4,000 characters by Zod before anything is spent; JSON bodies capped at 32 KB |
 | Worst case per call | (prompt characters ÷ 3) input tokens + 4,096 output tokens at catalog prices. Dividing by 3 deliberately over-counts (English averages about 4 characters per token). At Flash-Lite's $0.30 / $2.50 per 1M tokens this is $0.0107–$0.0110 per call |
 | Daily cap | `LLM_DAILY_CAP_USD`, default and maximum 5. Each call reserves its worst case with one `INSERT … ON CONFLICT DO UPDATE … WHERE total + cost <= cap`, so concurrent requests can't overshoot; a test fires 12 at once against a cap that fits 3 and checks exactly 3 get through. Settling afterwards releases the unused part. The cap therefore allows at least 454 calls a day, and more as reservations settle to real usage |
 | Per-client share | 10 intake requests per IP per 15 minutes, so one client can't use the whole day's budget |
 | Fail closed | No database means AI intake is off (the cap can't be enforced across restarts), and the UI says so |
-| Latency | 15 s timeout (`INTAKE_TIMEOUT_MS`); a timeout returns 504 and keeps the reservation, because the call may still be billed |
+| Latency | 15 s Gemini time budget (`INTAKE_TIMEOUT_MS`), shared by the call and any retry; a timeout returns 504 and keeps the reservation, because the call may still be billed |
 | Privacy | `store: false`, so descriptions aren't kept on Google's side |
 
 The calculation itself never touches an LLM, so a report costs no LLM spend and appears instantly. The only LLM spend is the optional intake step.
