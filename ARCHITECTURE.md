@@ -88,7 +88,7 @@ Four npm workspaces: `shared` (schemas, catalog, engine), `server`, `client` and
 
 - **Next.js 16 (App Router), React 19, TypeScript.** Server rendering and metadata for the public report page matter for link previews. `next/og` generates the preview image without another service. Cache Components let the immutable report pages be cached after the first visit, while the calculator stays a client component that works without the network.
 - **Tailwind 4 and shadcn/ui.** Accessible primitives (Radix) without a dashboard template. Native `<select>` elements are used on purpose, for keyboard support and the phone's own picker.
-- **Recharts** for the lever chart, with a value column so a $0 lever is still visible, plus a data table for screen readers.
+- **Recharts** for the lever chart, with a value column so a $0 lever is still visible, plus a data table for screen readers. It is our largest download, so it loads only when the chart scrolls into view.
 - **Separate Express 5 API on Render** rather than Next API routes. It keeps secrets and LLM calls in one long-running process with one Postgres pool, keeps controllers thin and services testable with Supertest, and matches the assignment's suggested stack. The cost is two deployments and CORS.
 - **Postgres (Neon) and Prisma 7.** The spend cap needs an atomic conditional update, which Postgres does in one statement. Reports and leads are relational (lead → report). Prisma gives typed queries; raw SQL is used only for the ledger's conditional upsert.
 - **Zod 4** at every boundary: the form, request bodies, environment variables and LLM output.

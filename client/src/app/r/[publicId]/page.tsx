@@ -59,7 +59,10 @@ async function Report({ params }: { params: PageProps<"/r/[publicId]">["params"]
         {lines} workload{lines === 1 ? "" : "s"} checked with {site.productName} on {created}, using list prices
         checked on {report.pricesCheckedAt}.
       </p>
-      <section aria-label="Report" className="mt-8">
+      <section aria-labelledby="report-details-title" className="mt-8">
+        <h2 id="report-details-title" className="sr-only">
+          Report details
+        </h2>
         <ResultsView
           analysis={report.analysis}
           workload={report.workload}
@@ -73,7 +76,8 @@ async function Report({ params }: { params: PageProps<"/r/[publicId]">["params"]
 
 function ReportSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading report" className="animate-pulse">
+    // At least one screen tall, so the footer starts below the fold and doesn't jump when the report arrives.
+    <div aria-busy="true" aria-label="Loading report" className="min-h-screen animate-pulse">
       <div className="h-4 w-40 rounded bg-muted" />
       <div className="mt-3 h-10 w-full max-w-lg rounded bg-muted" />
       <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
