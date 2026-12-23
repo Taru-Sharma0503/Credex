@@ -25,6 +25,15 @@ Meterline Cost Check is a free tool for developers and founders who pay for LLM 
 
 ![Preview image showing the monthly savings figure](docs/screenshots/link-preview.png)
 
+## Lighthouse (mobile, live site)
+
+| Page | Performance | Accessibility | Best Practices |
+|---|---|---|---|
+| [Home](https://pagespeed.web.dev/analysis/https-meterline-cost-check-vercel-app/c75kckcmvgq58qs6fs5qhq?form_factor=mobile) | 100 | 100 | 96 |
+| [Shared report](https://pagespeed.web.dev/analysis/https-meterline-cost-check-vercel-app-r-4kIC_Qs69p38/uvkznfxtg4jn0o43maim8f?form_factor=mobile) | 99 | 100 | 100 |
+
+One PageSpeed Insights run per page on 2026-12-23; scores vary a little between runs. Home lost points on Best Practices because the API was asleep and its status request timed out.
+
 ## Quick start
 
 Requirements: Node 24 (see `.nvmrc`) and npm 11.
