@@ -11,7 +11,21 @@ Meterline Cost Check is a free tool for developers and founders who pay for LLM 
 
 ## Screenshots
 
-TODO: add at least three screenshots (form, results report, shared report with its link preview).
+**Workload form**
+
+![Workload form with one support chatbot line filled in](docs/screenshots/form.png)
+
+**Savings report**
+
+![Savings report showing current spend, optimised spend and annual savings](docs/screenshots/results.png)
+
+**Shared report**
+
+![Public read-only report page](docs/screenshots/shared-report.png)
+
+**Link preview image for a shared report**
+
+![Preview image showing the monthly savings figure](docs/screenshots/link-preview.png)
 
 ## Quick start
 
