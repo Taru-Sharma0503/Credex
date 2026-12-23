@@ -1,55 +1,20 @@
 # Customer conversations
 
-<!--
-Three REAL conversations, 10-15 minutes each, with people who pay for LLM APIs
-(developers, founders or engineering leads). 150-300 words each.
-The brief: invented interviews are an instant rejection. Only fill this in from real notes.
--->
+**Status on 2026-12-23: none of the three required conversations has taken place.** I don't personally know anyone who pays for an LLM API. This file contains no interviews, and nothing in it is presented as one. GTM.md and UNIT_ECONOMICS.md therefore rest on my assumptions.
 
-## Conversation 1
-- **Name or initials:** TODO
-- **Role:** TODO
-- **Company stage:** TODO
-- **Approximate monthly LLM spend:** TODO
-- **Date:** TODO
+## What I would ask
 
-**Direct quotes (3+):**
-- "TODO"
-- "TODO"
-- "TODO"
+1. What is your role, and what stage is the company at?
+2. What do you use LLM APIs for, and which models?
+3. Roughly what do you spend a month?
+4. How did you choose that model? Have you tried a cheaper one?
+5. Tell me about a time the bill surprised you.
+6. Have you tried prompt caching or batch pricing? If not, what stopped you?
+7. Try the tool with your real usage. What was confusing, wrong or missing?
+8. Would you trust the savings number? Why or why not?
 
-**Most surprising thing they said:** TODO
+## What I most need to learn
 
-**What it changed in the product:** TODO
-
-## Conversation 2
-- **Name or initials:** TODO
-- **Role:** TODO
-- **Company stage:** TODO
-- **Approximate monthly LLM spend:** TODO
-- **Date:** TODO
-
-**Direct quotes (3+):**
-- "TODO"
-- "TODO"
-- "TODO"
-
-**Most surprising thing they said:** TODO
-
-**What it changed in the product:** TODO
-
-## Conversation 3
-- **Name or initials:** TODO
-- **Role:** TODO
-- **Company stage:** TODO
-- **Approximate monthly LLM spend:** TODO
-- **Date:** TODO
-
-**Direct quotes (3+):**
-- "TODO"
-- "TODO"
-- "TODO"
-
-**Most surprising thing they said:** TODO
-
-**What it changed in the product:** TODO
+- Whether a founding engineer or CTO really is the person who acts on the bill
+- Whether people trust a quality tier enough to try a cheaper model
+- Whether savings above $1,000 a month are enough to make someone book a call

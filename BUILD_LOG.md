@@ -26,18 +26,18 @@ How this was built: Claude Code wrote most of the code and documentation, and I 
 **Tomorrow:** Carry over the Day 2 plan: keys, first real-service tests and deployment.
 
 ## Day 4 -- 2026-12-22
-**Hours worked:** 1.3
+**Hours worked:** 1.5
 **Shipped today:** First deployment: web app on Vercel, API on Render, database on Neon with all three migrations applied. Checked a saved report, its public link and its preview image on the live site. Fixed the Prisma `.env` problem from Day 2 and an AI intake bug that only the real Gemini API exposed (below) and added a single retry for when Gemini is overloaded, with 6 new tests. Updated the README with the live links and the deploy steps that worked.
 **Learned:** Tests with a fake Gemini could not catch a schema the real API rejects, so an integration needs at least one real call before it counts as working. `NEXT_PUBLIC_*` values are fixed at build time, so changing one means redeploying.
 **Stuck on:** (1) Neon would not connect: my router's DNS refused the database hostname, and after I switched DNS the connection was slower than Prisma's 5-second limit, so I raised the timeout for the migration run. (2) The first Vercel build failed because only the client workspace was installed and `@types/node` is listed in the root `package.json`; installing from the repo root fixed it. (3) Every live AI request failed with "too many states": array and number limits made the response schema too complex for Gemini. I removed them, since our own validation already enforces them. Gemini still returns "high demand" errors at times; the retry helps but does not remove them.
 **Tomorrow:** Write the go-to-market, unit economics, metrics and landing copy files, hold the customer conversations, take README screenshots, and run Lighthouse on the live site.
 
-## Day 5 -- YYYY-MM-DD
-**Hours worked:**
-**Shipped today:**
-**Learned:**
-**Stuck on:**
-**Tomorrow:**
+## Day 5 -- 2026-12-23
+**Hours worked:** 0.3
+**Shipped today:** GTM.md, UNIT_ECONOMICS.md, METRICS.md, LANDING_COPY.md and RETRO.md, drafted with Claude Code from the build records and stated assumptions. Added screenshots of the live app and a link preview image to the README. CUSTOMER_CONVERSATIONS.md now says plainly that no conversations have taken place.
+**Learned:** With my assumptions, about 444 reports are needed for one Meterline customer, so direct outreach is worth more early on than posting widely.
+**Stuck on:** Customer conversations. I don't know anyone who pays for an LLM API, and I left finding people too late.
+**Tomorrow:** Look for people who pay for LLM APIs, record the demo video, and check Lighthouse and the mobile layout on the live site.
 
 ## Day 6 -- YYYY-MM-DD
 **Hours worked:**
