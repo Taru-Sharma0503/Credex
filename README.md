@@ -1,7 +1,5 @@
 # Meterline Cost Check
 
-> Working title. Naming is part of the assignment and not settled yet.
-
 Meterline Cost Check is a free tool for developers and founders who pay for LLM APIs. You describe your workloads in a form or in plain English and get a line-by-line report: what you pay today, which cheaper models meet your quality bar, which pricing levers (prompt caching, batch, routing) you're missing, and what all of it saves per month and year. Every number comes from a deterministic engine priced from official provider pages. The LLM only reads your description; it never does the maths.
 
 **Live app:** https://meterline-cost-check.vercel.app  

@@ -1,6 +1,5 @@
 /**
  * Single place for product naming and copy that appears in several spots.
- * The product name is a working title (naming is part of the assignment).
  */
 export const site = {
   /** Public origin of the web app, used for absolute share links and OG image URLs. */
