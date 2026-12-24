@@ -33,15 +33,15 @@ How this was built: Claude Code wrote most of the code and documentation, and I 
 **Tomorrow:** Write the go-to-market, unit economics, metrics and landing copy files, hold the customer conversations, take README screenshots, and run Lighthouse on the live site.
 
 ## Day 5 -- 2026-12-23
-**Hours worked:** 0.3
-**Shipped today:** GTM.md, UNIT_ECONOMICS.md, METRICS.md, LANDING_COPY.md and RETRO.md, drafted with Claude Code from the build records and stated assumptions. Added screenshots of the live app and a link preview image to the README. CUSTOMER_CONVERSATIONS.md now says plainly that no conversations have taken place.
-**Learned:** With my assumptions, about 444 reports are needed for one Meterline customer, so direct outreach is worth more early on than posting widely.
-**Stuck on:** Customer conversations. I don't know anyone who pays for an LLM API, and I left finding people too late.
-**Tomorrow:** Look for people who pay for LLM APIs, record the demo video, and check Lighthouse and the mobile layout on the live site.
+**Hours worked:** 1.4
+**Shipped today:** GTM.md, UNIT_ECONOMICS.md, METRICS.md, LANDING_COPY.md and RETRO.md, drafted with Claude Code from the build records and stated assumptions. Added screenshots of the live app and a link preview image to the README. CUSTOMER_CONVERSATIONS.md now says plainly that no conversations have taken place. Settled on Meterline Cost Check as the product name. Ran Lighthouse on the live site: mobile Performance on the home page came out at 89, 81 and 55 against a target of 85. The chart library was downloading before anyone needed it, so it now loads when the chart scrolls into view, which cut the initial script from about 324 KB to 206 KB. Also fixed a layout jump and two accessibility problems on shared reports. PageSpeed Insights then scored the live site 100 (home) and 99 (shared report) for mobile Performance.
+**Learned:** With my assumptions, about 444 reports are needed for one Meterline customer, so direct outreach is worth more early on than posting widely. Splitting the chart into its own file helped the home page but not the shared report, where it still loaded straight away; waiting until it is on screen fixed both.
+**Stuck on:** Customer conversations. I don't know anyone who pays for an LLM API, and I left finding people too late. Also, my connection was too slow in the evening to measure the live site from my computer, so the final scores come from Google's servers. Eight end-to-end tests timed out when many browsers ran at once on low memory; all 14 passed with two at a time.
+**Tomorrow:** Look for people who pay for LLM APIs, record the demo video, and finish this log.
 
-## Day 6 -- YYYY-MM-DD
-**Hours worked:**
-**Shipped today:**
-**Learned:**
-**Stuck on:**
-**Tomorrow:**
+## Day 6 -- 2026-12-24
+**Hours worked:** 0.1
+**Shipped today:** Brought this log up to date: added the Day 5 evening work (performance and accessibility fixes, Lighthouse results) and corrected the Day 5 hours. No product code changed.
+**Learned:** Writing the Day 5 entry before the day was over left out most of that day's work, so the log should be the last thing I write each day.
+**Stuck on:** Still open at the time of writing: the demo video is not recorded, and no customer conversations have taken place.
+**Tomorrow:** The build window ends today. Next would be talking to people who pay for LLM APIs and checking the assumptions in GTM.md and UNIT_ECONOMICS.md against what they say.
