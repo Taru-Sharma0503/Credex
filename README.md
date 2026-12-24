@@ -5,7 +5,7 @@ Meterline Cost Check is a free tool for developers and founders who pay for LLM 
 **Live app:** https://meterline-cost-check.vercel.app  
 **API health check:** https://meterline-api-alwe.onrender.com/api/health  
 **Sample report:** https://meterline-cost-check.vercel.app/r/4kIC_Qs69p38  
-**Demo video:** TODO
+**Demo video:** [docs/demo.mp4](docs/demo.mp4) (59 seconds, no sound)
 
 ## Screenshots
 

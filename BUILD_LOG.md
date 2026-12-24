@@ -41,7 +41,7 @@ How this was built: Claude Code wrote most of the code and documentation, and I 
 
 ## Day 6 -- 2026-12-24
 **Hours worked:** 0.1
-**Shipped today:** Brought this log up to date: added the Day 5 evening work (performance and accessibility fixes, Lighthouse results) and corrected the Day 5 hours. No product code changed.
+**Shipped today:** Brought this log up to date: added the Day 5 evening work (performance and accessibility fixes, Lighthouse results) and corrected the Day 5 hours. Recorded a one-minute demo video of the live site and linked it in the README. No product code changed.
 **Learned:** Writing the Day 5 entry before the day was over left out most of that day's work, so the log should be the last thing I write each day.
-**Stuck on:** Still open at the time of writing: the demo video is not recorded, and no customer conversations have taken place.
+**Stuck on:** No customer conversations have taken place. The demo video covers the manual form and the savings report, but not AI fill or the share link.
 **Tomorrow:** The build window ends today. Next would be talking to people who pay for LLM APIs and checking the assumptions in GTM.md and UNIT_ECONOMICS.md against what they say.
